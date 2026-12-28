@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>칙칙폭폭 미로찾기</title>
+<meta name="claude:search" content="기차와 자동차로 하는 어린이용 미로찾기 게임입니다. 손가락으로 기차, 소방차, 경찰차, 버스 등을 끌어 길을 따라 목적지까지 운전합니다. 초록 들판 위 도로 지도처럼 생겼고 난이도 4단계, 힌트, 끝없이 새로 만들어지는 미로가 있습니다. Kids maze game with trains and cars, no ads.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="미로찾기">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{color-scheme:light;--grass:#8fd05f;--sun:#ffd338;--ink:#23304d;--red:#df3034;--card:#fff7d6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:18px/1.3 Jua,"Apple SD Gothic Neo",sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{height:100%;display:grid;grid-template-columns:228px minmax(0,1fr)}
+aside{padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:400}
+#board{position:relative;overflow:hidden;background:var(--grass);touch-action:none;cursor:grab}
+#svg{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);overflow:visible}
+button{font:inherit;color:inherit;border:0;border-radius:16px;background:var(--card);min-height:48px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+#cars{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cars button{height:66px;padding:4px}
+#cars button[aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 5px var(--red)}
+#cars svg{width:100%;height:100%;display:block}
+#levels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#acts{display:grid;gap:8px;margin-top:auto}
+#acts button{display:flex;align-items:center;justify-content:center;gap:8px}
+#acts svg,#sound svg,#next svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#new,#next{background:var(--red);color:#fff}
+#sound{width:48px;padding:0;display:grid;place-items:center;flex:none}
+#sound[aria-pressed=true]{background:var(--card);color:var(--ink)}
+#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=true] .off{display:none}
+#count{margin:0}
+#win{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#23304d55}
+#win[hidden]{display:none}
+#sign{background:#fff;border-radius:28px;padding:26px 34px;text-align:center;border:8px solid var(--sun);animation:pop .4s ease-out;z-index:1}
+#sign b{display:block;font-weight:400;font-size:46px;line-height:1.05}
+#sign p{margin:8px 0 18px;font-size:20px}
+#next{font-size:26px;padding:12px 28px;display:inline-flex;align-items:center;gap:10px}
+.bit{position:absolute;top:-30px;width:14px;height:20px;border-radius:3px;animation:fall 2.6s linear infinite}
+#hint circle{animation:blink .7s ease-in-out infinite alternate}
+#ring.go{animation:ring .6s ease-out 2}
+@keyframes pop{from{transform:scale(.5)}70%{transform:scale(1.06)}}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+@keyframes blink{from{opacity:.45}}
+@keyframes ring{from{opacity:1}to{opacity:0}}
+@media(orientation:portrait),(max-width:700px){
+main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+aside{display:contents}
+header{order:0;padding:10px 16px}h1{font-size:28px}
+#count{order:0;position:absolute;right:76px;top:22px}
+#board{order:1}
+#pick{order:2;padding:10px 16px 14px;display:grid;gap:8px}
+#cars{grid-template-columns:repeat(6,1fr)}#levels{grid-template-columns:repeat(4,1fr)}
+#cars button{height:clamp(48px,9vw,76px);padding:2px}
+#acts{grid-template-columns:repeat(3,1fr);margin:0}
+}
+@media(orientation:landscape) and (min-width:701px){#pick{display:flex;flex-direction:column;gap:14px;flex:1}}
+@media(max-width:480px){button{font-size:16px;padding:4px}h1{font-size:24px}#count{font-size:15px;top:20px}#sign b{font-size:36px}}
+@media(max-height:680px) and (orientation:landscape){aside{padding:10px 14px}aside,#pick{gap:8px}#cars button{height:50px}h1{font-size:26px}button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.bit{display:none}}
+</style></head><body>
+<main>
+<aside>
+<header><h1>칙칙폭폭<br>미로찾기</h1><button id="sound" aria-label="소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M17 9q2 3 0 6"/><path class="off" d="M17 9l5 6m0-6l-5 6"/></svg></button></header>
+<p id="count"></p>
+<div id="pick">
+<div id="cars" role="group" aria-label="탈것 고르기"></div>
+<div id="levels" role="group" aria-label="난이도"></div>
+<div id="acts">
+<button id="help"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 15a7 7 0 1 1 8 0z"/></svg>힌트</button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg>처음으로</button>
+<button id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>새 미로</button>
+</div></div>
+</aside>
+<div id="board" aria-label="미로. 손가락으로 끌거나 화살표 키로 움직여요">
+<svg id="svg"><g id="map"></g><g id="trail"></g><g id="hint"></g><g id="goal"></g><circle id="ring" r=".55" fill="none" stroke="#fff" stroke-width=".12" opacity="0"/><g id="train"></g></svg>
+<div id="win" hidden><div id="sign"><b>도착!</b><p id="msg"></p><button id="next">다음 미로<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const R=(x,y,w,h,r,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+// 탈것: 위에서 본 모습, 오른쪽을 향함, 약 100x56 크기
+const eyes=(x,r=8)=>[-11,11].map(y=>C(x,y,r,'#fff')+C(x+3,y,r*.5,'#1b2338')).join('');
+const wheels=[-30,20].map(x=>R(x,-29,18,58,4,'#20283c')).join('');
+const shade=R(-46,-20,96,48,12,'#0003');
+const body=(f,d)=>shade+wheels+R(-48,-24,96,48,12,f)+R(-44,14,88,10,5,d);
+const wagon=(f,d,load)=>R(-44,-18,88,44,8,'#0003')+R(-54,-4,16,8,2,'#20283c')+R(-42,-22,84,44,8,f)+R(-34,-15,68,30,5,d)+load;
+const coal=[[-20,-4],[-6,5],[8,-5],[21,4],[-22,8],[20,-8]].map(([x,y])=>C(x,y,9,'#333a4c')+C(x-2,y-3,3,'#69738c')).join('');
+const logs=[-10,0,10].map(y=>R(-30,y-4.5,60,9,4.5,'#b06a33')+R(-27,y-3,50,2,1,'#dc9a5c')).join('');
+const station=(roof,sign)=>R(-38,-14,82,54,4,'#0003')+R(-42,-18,84,54,4,'#fff3d2')+P('M-50 -14L-34 -40H34L50 -14Z',roof)+R(-9,8,18,28,3,'#6b4027')+R(-34,4,16,16,2,'#7fd0f5')+R(18,4,16,16,2,'#7fd0f5')+sign;
+const clock=C(0,-22,13,'#fff')+P('M0 -30V-22L6 -18','none','stroke="#23304d" stroke-width="3" stroke-linecap="round"');
+const V=[
+{id:'steam',name:'증기기관차',rail:1,done:'기차역에 왔어요',
+ s:shade+R(40,-19,12,38,4,'#f2b51d')+R(-22,-17,66,34,15,'#df3034')+R(-22,7,62,9,5,'#a81f29')+R(-48,-25,34,50,7,'#23304d')+R(-43,-20,24,40,4,'#3f5183')+C(32,0,10,'#20283c')+C(32,0,5,'#5b6680')+eyes(8,8),
+ w:[wagon('#2d7dd2','#1b5599',coal),wagon('#f2a51d','#b87310',logs)],g:station('#df3034',clock)},
+{id:'fast',name:'고속열차',rail:1,done:'기차역에 왔어요',
+ s:R(-46,-18,92,46,16,'#0003')+P('M-48 -23H10Q50 -20 50 0Q50 20 10 23H-48Z','#fff')+P('M-48 12H28Q20 21 10 23H-48Z','#2461c9')+P('M-48 -23H10Q20 -21 28 -12H-48Z','#2461c9')+P('M12 -16Q34 -12 34 0Q34 12 12 16Z','#23304d')+eyes(17,7),
+ w:[0,0].map(()=>R(-44,-18,90,46,6,'#0003')+R(-56,-6,18,12,2,'#20283c')+R(-46,-23,92,46,6,'#fff')+R(-46,-23,92,11,5,'#2461c9')+R(-46,12,92,11,5,'#2461c9')+R(-26,-6,52,12,4,'#cfd8e6')),g:station('#2461c9',clock)},
+{id:'fire',name:'소방차',trail:'#58c7f3',done:'불을 다 껐어요',
+ s:body('#df3034','#a81f29')+R(16,-20,20,40,6,'#bfe8fb')+eyes(27,8)+R(4,-18,7,36,3,'#3aa0ff')+[-9,5].map(y=>R(-46,y,46,4,1,'#fff')).join('')+[-40,-30,-20,-10].map(x=>R(x,-9,4,18,1,'#fff')).join(''),
+ g:station('#8b5a3a','<g class="fire">'+P('M-24 -20Q-34 -44 -12 -58Q-12 -46 0 -40Q0 -56 14 -62Q12 -48 24 -42Q32 -30 22 -18Z','#ff7a1a')+P('M-12 -20Q-16 -34 -2 -40Q2 -32 12 -34Q18 -26 12 -18Z','#ffd338')+'</g>')},
+{id:'police',name:'경찰차',trail:'#fff',done:'경찰서에 왔어요',
+ s:body('#fff','#c3cddd')+R(-48,-7,96,14,0,'#2461c9')+R(12,-20,20,40,7,'#23304d')+eyes(22,8)+R(-36,-18,12,36,5,'#23304d')+R(-12,-18,12,18,3,'#ff3b3f')+R(-12,0,12,18,3,'#3aa0ff'),
+ g:station('#2461c9',P('M0 -38L5 -27L17 -26L8 -18L11 -6L0 -12L-11 -6L-8 -18L-17 -26L-5 -27Z','#ffd338'))},
+{id:'bus',name:'버스',trail:'#ffd338',done:'정류장에 왔어요',
+ s:body('#3cab4a','#26803a')+R(24,-20,16,40,5,'#bfe8fb')+eyes(32,8)+[-36,-10].map(x=>R(x,-14,20,28,4,'#e9ffe9')).join(''),
+ g:R(-34,28,74,10,5,'#0003')+R(-40,-34,80,12,5,'#3cab4a')+R(-34,-22,6,56,2,'#23304d')+R(28,-22,6,56,2,'#23304d')+R(-28,-22,56,34,0,'#c9eefb')+R(-24,12,48,8,3,'#b06a33')+C(34,-40,16,'#fff')+C(34,-40,13,'#2461c9')+R(27,-46,14,10,2,'#fff')+C(30,-34,2.5,'#fff')+C(38,-34,2.5,'#fff')},
+{id:'dump',name:'덤프트럭',trail:'#e9b872',done:'공사장에 왔어요',
+ s:body('#f2a51d','#b87310')+R(24,-20,16,40,5,'#bfe8fb')+eyes(32,8)+R(-46,-22,60,44,5,'#59647c')+R(-40,-16,48,32,4,'#c98b45')+C(-26,-3,8,'#e9b872')+C(-8,4,10,'#e9b872')+C(-22,8,5,'#a86f30'),
+ g:P('M-44 34Q-24 -20 -4 -22Q18 -18 46 34Z','#c98b45')+P('M-44 34Q-24 -20 -4 -22Q-8 10 4 34Z','#e9b872')+P('M14 34L26 -2H34L46 34Z','#ff7a1a')+R(21,8,18,8,1,'#fff')+R(10,30,40,7,3,'#ff7a1a')}
+];
+const L=[['쉬움',20],['보통',48],['어려움',96],['최고',165]];
+let S={v:0,l:0,n:0,snd:true},M=null,path=[],hist=[],s=0,won=false,ang=0,hintT=0;
+try{Object.assign(S,JSON.parse(localStorage.getItem('maze-kid')||'{}'))}catch(e){}
+S.v=V[S.v]?S.v:0;S.l=L[S.l]?S.l:0;
+const save=()=>{try{localStorage.setItem('maze-kid',JSON.stringify(S))}catch(e){}};
+// 소리
+let ac;
+const wake=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+const tone=(f,t,d,type='triangle',vol=.12)=>{if(!S.snd||!ac||ac.state!=='running')return;const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,a);g.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+d)};
+const fanfare=()=>{if(V[S.v].rail)[0,.35].forEach(t=>[440,554,659].forEach(f=>tone(f,t,.3,'square',.035)));else[0,.25].forEach(t=>[392,494].forEach(f=>tone(f,t,.2,'square',.05)));[523,659,784,1047].forEach((f,i)=>tone(f,.75+i*.13,.35))};
+// 미로: 칸 번호 = y*w+x, e/d = 오른쪽/아래로 길이 있는지
+const nb=(i,m=M)=>{const x=i%m.w,o=[];if(x<m.w-1&&m.e[i])o.push(i+1);if(x&&m.e[i-1])o.push(i-1);if(m.d[i])o.push(i+m.w);if(i>=m.w&&m.d[i-m.w])o.push(i-m.w);return o};
+const flood=a=>{const p=Array(M.w*M.h).fill(-1),q=[a];p[a]=a;for(const i of q)for(const j of nb(i))if(p[j]<0){p[j]=i;q.push(j)}return{p,last:q[q.length-1]}};
+const route=(a,b)=>{const{p}=flood(b),r=[a];while(a!==b)r.push(a=p[a]);return r};
+function make(){
+ const b=$('board').getBoundingClientRect(),asp=Math.min(2,Math.max(.5,b.width/b.height||1)),N=L[S.l][1];
+ const w=Math.max(3,Math.round(Math.sqrt(N*asp))),h=Math.max(3,Math.round(N/w)),n=w*h;
+ M={w,h,e:Array(n).fill(0),d:Array(n).fill(0)};
+ const seen=Array(n).fill(0),st=[Math.random()*n|0];seen[st[0]]=1;
+ while(st.length){
+  const k=Math.random()<.8?st.length-1:Math.random()*st.length|0,i=st[k],x=i%w,o=[];
+  if(x<w-1&&!seen[i+1])o.push(i+1);if(x&&!seen[i-1])o.push(i-1);if(i+w<n&&!seen[i+w])o.push(i+w);if(i>=w&&!seen[i-w])o.push(i-w);
+  if(!o.length){st.splice(k,1);continue}
+  const j=o[Math.random()*o.length|0],a=Math.min(i,j);
+  if(Math.abs(i-j)===1)M.e[a]=1;else M.d[a]=1;
+  seen[j]=1;st.push(j)}
+ M.a=[0,w-1,n-w,n-1][Math.random()*4|0];M.g=flood(M.a).last;
+ M.t=Array.from({length:n},()=>Math.random());
+ begin([M.a]);
+}
+function begin(p){path=p;hist=p.slice();s=hist.length-1;won=false;$('win').hidden=true;$('hint').innerHTML='';
+ const a=p.length>1?p[p.length-2]:p[0],b=p.length>1?p[p.length-1]:nb(p[0])[0];ang=dir(a,b);draw()}
+const X=i=>i%M.w+.5,Y=i=>(i/M.w|0)+.5,dir=(a,b)=>Math.atan2(Y(b)-Y(a),X(b)-X(a))*180/Math.PI;
+const line=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+function draw(){
+ const v=V[S.v],bed=v.rail?'#ecd7ac':'#59647c';
+ $('svg').setAttribute('viewBox',`0 0 ${M.w} ${M.h}`);
+ let d='',t='';
+ for(let i=0;i<M.w*M.h;i++){const x=X(i),y=Y(i);if(M.e[i])d+=`M${x} ${y}h1`;if(M.d[i])d+=`M${x} ${y}v1`;
+  if(i%M.w<M.w-1&&i<M.w*(M.h-1)&&M.t[i]<.62){const r=.09+M.t[i]*.09,a=x+.5,b=y+.5;t+=C(a+.03,b+.04,r,'#5a9c39')+C(a,b,r,M.t[i]<.12?'#ff8fa8':'#3f9440')+C(a-r*.3,b-r*.3,r*.45,M.t[i]<.12?'#ffc4d0':'#6cbb55')}}
+ $('map').innerHTML=line(d,v.rail?'#b99a62':'#3d465b',.76)+line(d,bed,.68)+(v.rail?'':line(d,'#8d98ae',.03,'stroke-dasharray=".14 .22"'))+t;
+ $('goal').innerHTML=`<g transform="translate(${X(M.g)} ${Y(M.g)}) scale(.0088)">${v.g}</g>`;
+ $('train').innerHTML=[...(v.w||[])].reverse().map(w=>`<g><g transform="scale(.0072)">${w}</g></g>`).join('')+`<g><g transform="scale(.0082)">${v.s}</g></g>`;
+ trail();place();
+ for(const[i,b]of[...$('cars').children].entries())b.setAttribute('aria-pressed',i===S.v);
+ for(const[i,b]of[...$('levels').children].entries())b.setAttribute('aria-pressed',i===S.l);
+ $('sound').setAttribute('aria-pressed',S.snd);$('count').textContent=`도착 ${S.n}번`;
+}
+function trail(){
+ const v=V[S.v];if(path.length<2){$('trail').innerHTML='';return}
+ const d='M'+path.map(i=>X(i)+' '+Y(i)).join('L'),k='style="stroke-linecap:butt" stroke-dasharray=".08 .12"';
+ $('trail').innerHTML=v.rail?line(d,'#8a5a34',.5,k)+line(d,'#4c566d',.33)+line(d,'#ecd7ac',.23)+line(d,'#8a5a34',.23,k):line(d,v.trail,.22);
+}
+const at=k=>{k=Math.max(0,Math.min(hist.length-1,k));const i=Math.floor(k),f=k-i,a=hist[i],b=hist[Math.min(i+1,hist.length-1)];return[X(a)+(X(b)-X(a))*f,Y(a)+(Y(b)-Y(a))*f]};
+function place(){
+ const g=[...$('train').children].reverse();
+ g.forEach((el,n)=>{const k=s-n*.8;if(n&&k<-.35){el.setAttribute('visibility','hidden');return}
+  const[x,y]=at(k),[ax,ay]=at(k-.3),[bx,by]=at(k+.3);let a=Math.hypot(bx-ax,by-ay)>.05?Math.atan2(by-ay,bx-ax)*180/Math.PI:ang;
+  if(!n)ang=a;el.setAttribute('visibility',n&&k<0?'hidden':'visible');el.setAttribute('transform',`translate(${x} ${y}) rotate(${a})`)});
+}
+let prev=0,running=false;
+function tick(t){const dt=Math.min(.05,(t-prev)/1000);prev=t;const end=hist.length-1,left=end-s;
+ if(left>0){s=Math.min(end,s+(5+left*7)*dt);place();requestAnimationFrame(tick)}
+ else{running=false;if(won)arrive()}}
+const run=()=>{if(!running){running=true;prev=performance.now();requestAnimationFrame(tick)}};
+function step(j){
+ if(won)return;
+ if(path.length>1&&path[path.length-2]===j)path.pop();else path.push(j);
+ hist.push(j);tone(V[S.v].rail?(hist.length%2?170:140):260,0,.07,'triangle',.09);
+ $('hint').innerHTML='';if(j===M.g)won=true;
+}
+function go(j,max){const h=path[path.length-1];if(won||j===h)return true;const r=route(h,j);if(r.length-1>max)return false;r.slice(1).forEach(step);trail();run();return true}
+function arrive(){
+ if(!$('win').hidden)return;S.n++;save();$('count').textContent=`도착 ${S.n}번`;
+ const f=document.querySelector('#goal .fire');if(f)f.remove();
+ fanfare();$('msg').textContent=V[S.v].done;
+ document.querySelectorAll('.bit').forEach(b=>b.remove());
+ $('win').insertAdjacentHTML('beforeend',Array.from({length:36},(_,i)=>`<i class="bit" style="left:${Math.random()*100}%;background:${['#df3034','#ffd338','#3aa0ff','#fff','#3cab4a'][i%5]};animation-delay:-${(Math.random()*2.6).toFixed(2)}s"></i>`).join(''));
+ $('win').hidden=false;
+}
+// 손가락 조작: 벽을 넘지 않고 가까운 길만 따라감
+let pid=null,last=null;
+const cell=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform($('svg').getScreenCTM().inverse()),a=Math.floor(p.x),b=Math.floor(p.y);return a<0||b<0||a>=M.w||b>=M.h?-1:b*M.w+a};
+const ring=()=>{const r=$('ring'),h=path[path.length-1];r.setAttribute('cx',X(h));r.setAttribute('cy',Y(h));r.classList.remove('go');r.getBoundingClientRect();r.classList.add('go')};
+const B=$('board');
+B.addEventListener('pointerdown',e=>{if(!M||won||pid!==null||e.button||e.target.closest('#win'))return;e.preventDefault();wake();pid=e.pointerId;try{B.setPointerCapture(pid)}catch(x){}
+ last=[e.clientX,e.clientY];const c=cell(...last);if(c<0)return;if(!go(c,path.includes(c)?1e9:5))ring()});
+B.addEventListener('pointermove',e=>{if(e.pointerId!==pid||won)return;
+ const[x,y]=last,dx=e.clientX-x,dy=e.clientY-y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/10));last=[e.clientX,e.clientY];
+ for(let k=1;k<=n;k++){const c=cell(x+dx*k/n,y+dy*k/n);if(c>=0)go(c,5)}});
+for(const n of['pointerup','pointercancel','lostpointercapture'])B.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;wake()}});
+B.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+addEventListener('keydown',e=>{const k={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];if(!k||!M||won)return;e.preventDefault();wake();
+ const h=path[path.length-1],j=h+k[0]+k[1]*M.w;if(nb(h).includes(j))go(j,1)});
+$('cars').innerHTML=V.map(v=>`<button id="car-${v.id}" aria-label="${v.name}"><svg viewBox="-56 -34 112 68">${v.s}</svg></button>`).join('');
+$('levels').innerHTML=L.map((l,i)=>`<button id="lv-${i}">${l[0]}</button>`).join('');
+[...$('cars').children].forEach((b,i)=>b.onclick=()=>{wake();S.v=i;save();if(!won)draw();else make()});
+[...$('levels').children].forEach((b,i)=>b.onclick=()=>{wake();S.l=i;save();make()});
+$('new').onclick=$('next').onclick=()=>{wake();make()};
+$('reset').onclick=()=>begin([M.a]);
+$('sound').onclick=()=>{S.snd=!S.snd;save();wake();$('sound').setAttribute('aria-pressed',S.snd);tone(520,0,.15)};
+$('help').onclick=()=>{if(won)return;wake();$('hint').innerHTML=route(path[path.length-1],M.g).slice(1,5).map(i=>`<circle cx="${X(i)}" cy="${Y(i)}" r=".17" fill="#ff4fa0" stroke="#fff" stroke-width=".05"/>`).join('');clearTimeout(hintT);hintT=setTimeout(()=>$('hint').innerHTML='',5000)};
+// 아이패드를 돌리면 미로도 같이 돌림 (진행 상황 유지)
+function turn(){
+ if(!M||won)return;const b=B.getBoundingClientRect();if(!b.width||!b.height||M.w===M.h||(b.width>b.height)===(M.w>M.h)||Math.abs(Math.log(b.width/b.height))<.15)return;
+ const{w,h}=M,f=i=>(i%w)*h+(i/w|0),n={w:h,h:w,e:[],d:[],t:[],a:f(M.a),g:f(M.g)};
+ for(let i=0;i<w*h;i++){n.e[f(i)]=M.d[i];n.d[f(i)]=M.e[i];n.t[f(i)]=M.t[i]}
+ M=n;begin(path.map(f));
+}
+const ro=new ResizeObserver(turn);
+const hot=window.claude?.hot;
+const start=d=>{if(d&&d.M&&d.path&&!d.won){M=d.M;begin(d.path)}else make();ro.observe(B)};
+hot?.snapshot?.(()=>({M,path,won}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
