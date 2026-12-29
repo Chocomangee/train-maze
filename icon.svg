@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4484a"/><stop offset="1" stop-color="#cf2429"/></linearGradient></defs>
+<rect width="512" height="512" fill="#ffd338"/>
+<!-- 철로 -->
+<g fill="none" stroke-linejoin="round">
+<path d="M-20 440H532" stroke="#8a5a34" stroke-width="66" stroke-dasharray="22 26"/>
+<path d="M-20 424H532M-20 456H532" stroke="#4c566d" stroke-width="11"/>
+</g>
+<!-- 연기 -->
+<g fill="#fff"><circle cx="322" cy="62" r="34"/><circle cx="372" cy="46" r="26"/><circle cx="410" cy="62" r="16"/></g>
+<!-- 굴뚝 -->
+<path d="M222 84H290L280 150H232Z" fill="#23304d"/><rect x="208" y="66" width="96" height="28" rx="12" fill="#3f5183"/>
+<!-- 바퀴와 몸통 -->
+<rect x="92" y="330" width="58" height="104" rx="18" fill="#23304d"/><rect x="362" y="330" width="58" height="104" rx="18" fill="#23304d"/>
+<circle cx="256" cy="254" r="142" fill="#23304d"/>
+<circle cx="256" cy="254" r="124" fill="url(#r)"/>
+<!-- 얼굴 -->
+<g fill="#fff"><circle cx="208" cy="232" r="42"/><circle cx="304" cy="232" r="42"/></g>
+<g fill="#1b2338"><circle cx="214" cy="238" r="23"/><circle cx="298" cy="238" r="23"/></g>
+<g fill="#fff"><circle cx="222" cy="229" r="8"/><circle cx="306" cy="229" r="8"/></g>
+<path d="M206 298Q256 350 306 298" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>
+<g fill="#ff9a8f"><circle cx="164" cy="284" r="15"/><circle cx="348" cy="284" r="15"/></g>
+<!-- 앞 범퍼 -->
+<rect x="104" y="368" width="304" height="40" rx="14" fill="#df3034"/><rect x="104" y="390" width="304" height="18" rx="9" fill="#a81f29"/>
+<circle cx="146" cy="386" r="16" fill="#fff3b0"/><circle cx="366" cy="386" r="16" fill="#fff3b0"/>
+<path d="M190 408H322L350 462H162Z" fill="#23304d"/><path d="M222 412L206 458M256 412V458M290 412L306 458" stroke="#ffd338" stroke-width="10" stroke-linecap="round"/>
+</svg>
